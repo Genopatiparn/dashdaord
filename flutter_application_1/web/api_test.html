@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+    <meta charset="utf-8">
+</head>
+<body>
+    <h1>API Connection Test</h1>
+    <div id="results"></div>
+    
+    <script>
+        const API_BASE = 'http://192.168.2.48:3000/api/dashboard';
+        const resultsDiv = document.getElementById('results');
+        
+        function log(message, isError = false) {
+            const p = document.createElement('p');
+            p.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            p.style.color = isError ? 'red' : 'black';
+            resultsDiv.appendChild(p);
+            console.log(message);
+        }
+        
+        async function testAPI() {
+            log('🔄 Starting API tests...');
+            
+            // Test Summary API
+            try {
+                log('📊 Testing Summary API...');
+                const summaryResponse = await fetch(`${API_BASE}/summary?t=${Date.now()}`);
+                log(`Summary Status: ${summaryResponse.status}`);
+                
+                if (summaryResponse.ok) {
+                    const summaryData = await summaryResponse.text();
+                    log(`Summary Response: ${summaryData}`);
+                    
+                    try {
+                        const parsed = JSON.parse(summaryData);
+                        log(`Summary Parsed Keys: ${Object.keys(parsed).join(', ')}`);
+                    } catch (e) {
+                        log(`Summary JSON Parse Error: ${e.message}`, true);
+                    }
+                } else {
+                    const errorText = await summaryResponse.text();
+                    log(`Summary Error Response: ${errorText}`, true);
+                }
+            } catch (e) {
+                log(`Summary Network Error: ${e.message}`, true);
+            }
+            
+            // Test Shops API
+            try {
+                log('🏪 Testing Shops API...');
+                const shopsResponse = await fetch(`${API_BASE}/shops?page=1&pagesize=5&t=${Date.now()}`);
+                log(`Shops Status: ${shopsResponse.status}`);
+                
+                if (shopsResponse.ok) {
+                    const shopsData = await shopsResponse.text();
+                    log(`Shops Response Length: ${shopsData.length}`);
+                    log(`Shops Response (first 500 chars): ${shopsData.substring(0, 500)}...`);
+                    
+                    try {
+                        const parsed = JSON.parse(shopsData);
+                        log(`Shops Response Keys: ${Object.keys(parsed).join(', ')}`);
+                        
+                        if (parsed.docdetails && parsed.docdetails.length > 0) {
+                            const firstShop = parsed.docdetails[0];
+                            log(`First Shop Keys: ${Object.keys(firstShop).join(', ')}`);
+                            log(`First Shop: ${JSON.stringify(firstShop, null, 2)}`);
+                        }
+                        
+                        if (parsed.pagination) {
+                            log(`Pagination: ${JSON.stringify(parsed.pagination, null, 2)}`);
+                        }
+                    } catch (e) {
+                        log(`Shops JSON Parse Error: ${e.message}`, true);
+                    }
+                } else {
+                    const errorText = await shopsResponse.text();
+                    log(`Shops Error Response: ${errorText}`, true);
+                }
+            } catch (e) {
+                log(`Shops Network Error: ${e.message}`, true);
+            }
+            
+            log('✅ API tests completed');
+        }
+        
+        // Start testing when page loads
+        window.onload = testAPI;
+    </script>
+</body>
+</html>
